@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0B0F14">
-<title>قنواتي</title>
+<title>موجة</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -13,7 +13,7 @@
   <div class="top">
     <div class="brand">
       <span class="mark"></span>
-      <h1>قنواتي</h1>
+      <h1>موجة</h1>
     </div>
     <div class="hgroup">
       <span class="count" id="count"></span>
@@ -28,7 +28,7 @@
 </header>
 <main id="scroller">
   <div id="content"></div>
-  <footer>القنوات تُبث من مصادرها المعلنة. الصفحة لا تسجّل ولا تشتغل في الخلفية.</footer>
+  <footer><span id="ver"></span> القنوات تُبث من مصادرها المعلنة.</footer>
 </main>
 <div class="empty" id="empty" hidden>لا توجد قناة بهذا الاسم</div>
 <div class="sheet" id="sheet" hidden>
@@ -40,6 +40,12 @@
 </div>
 <div class="player" id="player" hidden>
   <video id="pv" playsinline controls></video>
+  <div class="radio" id="radio" hidden>
+    <img id="rlogo" alt="">
+    <div class="rname" id="rname"></div>
+    <div class="eq"><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="rstate" id="rstate"></div>
+  </div>
   <div class="pbar">
     <span class="pname" id="pname"></span>
     <span class="pnote" id="pnote"></span>

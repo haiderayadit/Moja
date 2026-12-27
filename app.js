@@ -26,6 +26,10 @@
   var byId = {};
   CHANNELS.forEach(function (c) { byId[c.id] = c; });
 
+  var VERSION = "٤.٤ · ٢٧ ديسمبر ٢٠٢٦";
+  var verEl = document.getElementById("ver");
+  if (verEl) verEl.textContent = VERSION + " ·";
+
   var here = CHANNELS.filter(function (c) { return PLAY[c.id] === 1; }).length;
   countEl.textContent = toAr(CHANNELS.length) + " قناة";
   honestEl.textContent = "هذي الصفحة كتالوج القنوات: " + toAr(here) + " منها تشتغل هنا، والباقي يشتغل في التطبيق.";
@@ -84,6 +88,7 @@
   var hls = null;
 
   function closePlayer() {
+    clearWait();
     if (hls) { try { hls.destroy(); } catch (e) { } hls = null; }
     try { vid.pause(); } catch (e) { }
     vid.removeAttribute("src");
@@ -93,20 +98,63 @@
   document.getElementById("pclose").onclick = closePlayer;
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !overlay.hidden) closePlayer(); });
 
+  var radioEl = document.getElementById("radio");
+  var rlogo = document.getElementById("rlogo");
+  var rname = document.getElementById("rname");
+  var rstate = document.getElementById("rstate");
+  var waitTimer = null;
+
+  function clearWait() { if (waitTimer) { clearTimeout(waitTimer); waitTimer = null; } }
+
+  // Every tap resolves to a state within 12 seconds. A card that waits forever is worse than one
+  // that says it failed, because nobody can tell loading from broken.
+  function startWait() {
+    clearWait();
+    waitTimer = setTimeout(function () {
+      if (vid.readyState < 2) {
+        pnote.textContent = "تعذّر التشغيل — جرّبها في التطبيق";
+        if (rstate) rstate.textContent = "تعذّر التشغيل — جرّبها في التطبيق";
+      }
+    }, 12000);
+  }
+
   function openPlayer(ch) {
     overlay.hidden = false;
     pname.textContent = ch.name;
     pnote.textContent = "";
+    var isRadio = ch.mode === "radio";
+    radioEl.hidden = !isRadio;
+    vid.hidden = isRadio;
+    if (isRadio) {
+      rname.textContent = ch.name;
+      rstate.textContent = "جارٍ التشغيل…";
+      radioEl.className = "radio";
+      if (ch.logo) { rlogo.src = "logos/" + ch.logo; rlogo.style.display = ""; }
+      else { rlogo.removeAttribute("src"); rlogo.style.display = "none"; }
+    }
     if (hls) { try { hls.destroy(); } catch (e) { } hls = null; }
     vid.removeAttribute("src");
     try { vid.load(); } catch (e) { }
-    vid.onerror = function () { pnote.textContent = "ما اشتغلت هنا — جرّبها في التطبيق"; };
+    vid.onerror = function () {
+      pnote.textContent = "ما اشتغلت هنا — جرّبها في التطبيق";
+      if (isRadio) rstate.textContent = "ما اشتغلت هنا — جرّبها في التطبيق";
+    };
+    vid.onplaying = function () {
+      clearWait();
+      if (isRadio) rstate.textContent = "";
+      radioEl.className = "radio";
+    };
+    vid.onpause = function () { if (isRadio) radioEl.className = "radio paused"; };
+    startWait();
 
     var nativeHls = vid.canPlayType("application/vnd.apple.mpegurl") !== "";
     if (ch.mode === "hls" && window.Hls && window.Hls.isSupported() && !nativeHls) {
       hls = new window.Hls({ enableWorker: true });
       hls.on(window.Hls.Events.ERROR, function (_e, d) {
-        if (d && d.fatal) pnote.textContent = "ما اشتغلت هنا — جرّبها في التطبيق";
+        if (d && d.fatal) {
+          pnote.textContent = "ما اشتغلت هنا — جرّبها في التطبيق";
+          if (ch.mode === "radio") rstate.textContent = "ما اشتغلت هنا — جرّبها في التطبيق";
+        }
       });
       hls.loadSource(ch.ref);
       hls.attachMedia(vid);
@@ -147,6 +195,8 @@
       plate.className = "plate";
       var img = document.createElement("img");
       img.alt = "";
+      img.loading = "lazy";
+      img.decoding = "async";
       img.onerror = function () { letter(); };
       img.src = "logos/" + ch.logo;
       plate.appendChild(img);
@@ -160,14 +210,22 @@
     nm.className = "name";
     nm.textContent = ch.name;
     el.appendChild(tile); el.appendChild(nm);
+    if (ch.st === "dead") {
+      el.className = "card dead";
+      var sub = document.createElement("div");
+      sub.className = "sub deadlabel";
+      sub.textContent = "لا تعمل الآن";
+      el.appendChild(sub);
+    }
     el.setAttribute("data-id", ch.id);
     el.onclick = function () {
       remember(ch.id);
+      if (ch.st === "dead") { sheet("لا تعمل الآن", "هذي القناة ما تبث حالياً. تبقى في القائمة، وإذا رجعت تشتغل تلقائياً."); return; }
       var s = PLAY[ch.id];
       if (s === 2) { window.open(ch.ref, "_blank", "noopener"); return; }
       if (s === 1) { openPlayer(ch); return; }
       sheet("هذي القناة تشتغل بالتطبيق",
-            "المتصفح ما يقدر يشغّل هذي القناة. نفس القناة تشتغل في تطبيق قنواتي على الهاتف.");
+            "المتصفح ما يقدر يشغّل هذي القناة. نفس القناة تشتغل في تطبيق موجة على الهاتف.");
     };
     return el;
   }
