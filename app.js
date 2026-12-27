@@ -26,7 +26,7 @@
   var byId = {};
   CHANNELS.forEach(function (c) { byId[c.id] = c; });
 
-  var VERSION = "٤.٤ · ٢٧ ديسمبر ٢٠٢٦";
+  var VERSION = "٤.٧ · ٢٧ ديسمبر ٢٠٢٦";
   var verEl = document.getElementById("ver");
   if (verEl) verEl.textContent = VERSION + " ·";
 
@@ -87,8 +87,35 @@
   var pnote = document.getElementById("pnote");
   var hls = null;
 
+  function stopRecording(save) {
+    if (recTimer) { clearInterval(recTimer); recTimer = null; }
+    var r = rec;
+    rec = null;
+    if (!r) return;
+    r.onstop = function () {
+      var parts = recParts;
+      recParts = [];
+      var blob = new Blob(parts, { type: "video/webm" });
+      var size = blob.size;
+      recBtn.textContent = "تسجيل";
+      recBtn.className = "prec";
+      if (!save) { pnote.textContent = ""; return; }
+      if (size > 0) {
+        var a = document.createElement("a");
+        var d = new Date();
+        var stamp = d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2) + "-" + ("0" + d.getHours()).slice(-2) + ("0" + d.getMinutes()).slice(-2);
+        a.href = URL.createObjectURL(blob);
+        a.download = (recName || "moja") + "-" + stamp + ".webm";
+        document.body.appendChild(a); a.click(); a.remove();
+        pnote.textContent = "تم حفظ التسجيل (WebM) · " + Math.round(size / 1024) + " كيلوبايت";
+      } else pnote.textContent = "فشل التسجيل — لم يصل أي محتوى";
+    };
+    try { r.stop(); } catch (e) { }
+  }
+
   function closePlayer() {
     clearWait();
+    stopRecording(false);
     if (hls) { try { hls.destroy(); } catch (e) { } hls = null; }
     try { vid.pause(); } catch (e) { }
     vid.removeAttribute("src");
@@ -103,6 +130,8 @@
   var rname = document.getElementById("rname");
   var rstate = document.getElementById("rstate");
   var waitTimer = null;
+  var recBtn = document.getElementById("prec");
+  var rec = null, recParts = [], recName = "", recTimer = null, recStarted = 0, currentCh = null;
 
   function clearWait() { if (waitTimer) { clearTimeout(waitTimer); waitTimer = null; } }
 
@@ -119,6 +148,8 @@
   }
 
   function openPlayer(ch) {
+    currentCh = ch;
+    recBtn.hidden = true;
     overlay.hidden = false;
     pname.textContent = ch.name;
     pnote.textContent = "";
@@ -129,7 +160,8 @@
       rname.textContent = ch.name;
       rstate.textContent = "جارٍ التشغيل…";
       radioEl.className = "radio";
-      if (ch.logo) { rlogo.src = "logos/" + ch.logo; rlogo.style.display = ""; }
+      var rsrc = ch.logo && window.LOGOS ? window.LOGOS[ch.logo] : null;
+      if (rsrc) { rlogo.src = rsrc; rlogo.style.display = ""; }
       else { rlogo.removeAttribute("src"); rlogo.style.display = "none"; }
     }
     if (hls) { try { hls.destroy(); } catch (e) { } hls = null; }
@@ -141,6 +173,7 @@
     };
     vid.onplaying = function () {
       clearWait();
+      if (ch.mode === "hls" && window.MediaRecorder && !rec) recBtn.hidden = false;
       if (isRadio) rstate.textContent = "";
       radioEl.className = "radio";
     };
@@ -164,6 +197,83 @@
     var pr = vid.play();
     if (pr && pr.catch) pr.catch(function () { pnote.textContent = "اضغط تشغيل"; });
   }
+
+  /**
+   * Recording is on demand: the page plays plainly, and only when he presses record does this one
+   * channel re-attach asking for CORS media. A channel that refuses CORS keeps playing plainly.
+   */
+  function startRecording(ch) {
+    if (rec) { stopRecording(true); return; }
+    pnote.textContent = "جارٍ التهيئة للتسجيل…";
+    recBtn.hidden = true;
+    if (hls) { try { hls.destroy(); } catch (e) { } hls = null; }
+    vid.removeAttribute("src");
+    try { vid.load(); } catch (e) { }
+
+    var settled = false, h = null;
+    function restore() {
+      if (settled) return; settled = true;
+      pnote.textContent = "هذي القناة ما تسمح بالتسجيل من الصفحة";
+      if (h) { try { h.destroy(); } catch (e) { } h = null; }
+      vid.removeAttribute("crossorigin");
+      vid.removeAttribute("src");
+      try { vid.load(); } catch (e) { }
+      openPlain(ch);
+    }
+    vid.crossOrigin = "anonymous";
+    h = new window.Hls({ enableWorker: true });
+    h.on(window.Hls.Events.ERROR, function (_e, d) { if (d && d.fatal) restore(); });
+    h.on(window.Hls.Events.MANIFEST_PARSED, function () {
+      setTimeout(function () {
+        if (settled) return;
+        try {
+          var s = vid.captureStream();
+          recParts = [];
+          var r = new MediaRecorder(s, { mimeType: "video/webm;codecs=vp8,opus" });
+          r.ondataavailable = function (e) { if (e.data && e.data.size) recParts.push(e.data); };
+          r.start(1000);
+          rec = r; settled = true;
+          recName = ch.name;
+          recStarted = Date.now();
+          recBtn.hidden = false;
+          recBtn.textContent = "إيقاف التسجيل";
+          recBtn.className = "prec on";
+          pnote.textContent = "تسجيل من الصفحة (WebM) · ٠ ث";
+          recTimer = setInterval(function () {
+            var s2 = Math.floor((Date.now() - recStarted) / 1000);
+            pnote.textContent = "تسجيل من الصفحة (WebM) · " + toAr(s2) + " ث";
+          }, 1000);
+        } catch (e) { restore(); }
+      }, 1500);
+    });
+    h.loadSource(ch.ref);
+    h.attachMedia(vid);
+    var pr = vid.play();
+    if (pr && pr.catch) pr.catch(function () { });
+    setTimeout(function () { if (!settled) restore(); }, 12000);
+  }
+
+  function openPlain(ch) {
+    if (hls) { try { hls.destroy(); } catch (e) { } hls = null; }
+    var nativeHls = vid.canPlayType("application/vnd.apple.mpegurl") !== "";
+    if (ch.mode === "hls" && window.Hls && window.Hls.isSupported() && !nativeHls) {
+      hls = new window.Hls({ enableWorker: true });
+      hls.on(window.Hls.Events.ERROR, function (_e, d) {
+        if (d && d.fatal) pnote.textContent = "ما اشتغلت هنا — جرّبها في التطبيق";
+      });
+      hls.loadSource(ch.ref);
+      hls.attachMedia(vid);
+    } else {
+      vid.src = ch.ref;
+    }
+    var p2 = vid.play();
+    if (p2 && p2.catch) p2.catch(function () { });
+  }
+
+  recBtn.onclick = function () {
+    var ch = currentCh;
+    if (ch) startRecording(ch);
+  };
 
   // ---------- the sheet ----------
   var sheetEl = document.getElementById("sheet");
@@ -190,7 +300,10 @@
       tile.textContent = mk;
       tile.style.fontSize = (ch.mp || 17) + "px";
     }
-    if (ch.logo) {
+    // one path: the map or the mark. A fallback that can only 404 turns a missing entry into a
+    // broken image instead of the mark the design asks for.
+    var src = ch.logo && window.LOGOS ? window.LOGOS[ch.logo] : null;
+    if (src) {
       var plate = document.createElement("div");
       plate.className = "plate";
       var img = document.createElement("img");
@@ -198,7 +311,7 @@
       img.loading = "lazy";
       img.decoding = "async";
       img.onerror = function () { letter(); };
-      img.src = "logos/" + ch.logo;
+      img.src = src;
       plate.appendChild(img);
       tile.textContent = "";
       tile.appendChild(plate);
