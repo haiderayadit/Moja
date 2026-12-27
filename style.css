@@ -1,0 +1,87 @@
+@font-face{font-family:MarkKufi;src:url("fonts/NotoKufiArabic-SemiBold.ttf") format("truetype");font-weight:600;font-display:block}
+@font-face{font-family:MarkSans;src:url("fonts/NotoSansArabic-Bold.ttf") format("truetype");font-weight:700;font-display:block}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%;background:#0B0F14;color:#E6EDF3;overflow:hidden}
+body{font-family:-apple-system,"Noto Naskh Arabic","Droid Arabic Naskh",Roboto,"Segoe UI",sans-serif}
+#wrap{display:flex;flex-direction:column;height:100%;max-width:100%}
+#scroller{flex:1 1 auto;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;
+  overscroll-behavior:contain;touch-action:pan-y;padding-bottom:18px}
+header{flex:0 0 auto;z-index:5;background:#0B0F14;
+  padding:14px 14px 6px;border-bottom:1px solid #131A22}
+.top{display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:8px}
+.mark{width:26px;height:26px;border-radius:8px;background:linear-gradient(135deg,#2E6BFF,#12C2A0);
+  display:inline-block;position:relative}
+.mark:after{content:"";position:absolute;left:9px;top:7px;border-style:solid;border-width:6px 0 6px 9px;
+  border-color:transparent transparent transparent #fff}
+h1{font-size:20px;margin:0;font-weight:700;letter-spacing:0}
+.count{font-size:12px;color:#7D8896}
+.hgroup{display:flex;align-items:center;gap:10px}
+.recbtn{height:30px;padding:0 12px;border-radius:10px;border:1px solid #24303D;background:#141C25;
+  color:#C9D6E4;font-size:12.5px;font-family:inherit}
+.recbtn:active{background:#1B2632}
+.tile{position:relative}
+/* gold: this channel can be recorded. Red is kept for a recording that is actually running. */
+.recdot{position:absolute;top:-3px;left:-3px;width:9px;height:9px;border-radius:50%;
+  background:#E8B54B;border:2px solid #0B0F14}
+.search{position:relative;margin-top:10px}
+.search svg{position:absolute;right:12px;top:50%;transform:translateY(-50%);width:17px;height:17px;fill:#6E7A88}
+.search input{width:100%;height:42px;border-radius:12px;border:1px solid #1E2732;background:#12181F;
+  color:#E6EDF3;font-size:15px;padding:0 38px 0 12px;outline:none;font-family:inherit}
+.search input:focus{border-color:#2E6BFF;background:#141C25}
+.search input::-webkit-search-cancel-button{display:none}
+.cats{display:flex;gap:8px;overflow-x:auto;padding:10px 0 8px;scrollbar-width:none}
+.cats::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;height:32px;padding:0 14px;border-radius:16px;border:1px solid #1E2732;background:#12181F;
+  color:#A9B4C0;font-size:13.5px;font-family:inherit;display:flex;align-items:center}
+.chip.on{background:#2E6BFF;border-color:#2E6BFF;color:#fff;font-weight:600}
+h2.sec{font-size:13px;font-weight:600;color:#7D8896;margin:16px 4px 8px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:0 14px}
+.card{min-width:0;background:#12181F;border:1px solid #1B2430;border-radius:16px;padding:10px 6px 9px;
+  display:flex;flex-direction:column;align-items:center;gap:7px;text-align:center;transition:transform .08s,background .12s}
+.card:active{transform:scale(.96);background:#182231}
+.tile{font-family:MarkKufi,MarkSans,sans-serif;width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;
+  font-size:17px;font-weight:700;color:#fff;letter-spacing:-.5px}
+.name{font-size:12.5px;line-height:1.25;color:#DDE5EE;font-weight:600;overflow-wrap:anywhere;max-width:100%}
+.sub{font-size:10.5px;color:#6E7A88;margin-top:-3px}
+.card.sat .tile{background:#232B36!important;color:#8B96A3}
+.card.sat .name{color:#9AA5B1}
+.empty{flex:0 0 auto;text-align:center;color:#6E7A88;font-size:14px;padding:40px 0}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;z-index:20}
+.sheet-in{background:#141B23;width:100%;border-radius:20px 20px 0 0;padding:20px 18px 24px;
+  border-top:1px solid #22303F}
+.sheet-title{font-size:16px;font-weight:700;margin-bottom:8px}
+.sheet-body{font-size:14px;color:#A9B4C0;line-height:1.6}
+.sheet-ok{margin-top:18px;width:100%;height:46px;border-radius:12px;border:0;background:#2E6BFF;color:#fff;
+  font-size:15px;font-weight:600;font-family:inherit}
+[hidden]{display:none!important}
+
+.card.dead{opacity:.62}
+.deadlabel{color:#E07A7A}
+footer{text-align:center;color:#5A6673;font-size:11.5px;padding:22px 24px 12px;line-height:1.7}
+#scroller::-webkit-scrollbar{width:0}
+
+/* hollow ring, bottom-left: the stream comes from a reseller panel and may stop and come back.
+   Hollow rather than filled, so the cue survives greyscale and sunlight. It never animates. */
+.srcdot{position:absolute;bottom:-2px;left:-2px;width:7px;height:7px;border-radius:50%;
+  background:transparent;border:1.5px solid #D98324}
+.legend{font-size:11px;color:#8B98A5;padding:2px 2px 8px;line-height:1.5;display:flex;align-items:center;gap:6px}
+.legend i{display:inline-block;width:7px;height:7px;border-radius:50%;border:1.5px solid #D98324;flex:0 0 auto}
+.chip.safe{border-color:#3A4652}
+.chip.safe.on{background:#F59E0B;color:#111;border-color:#F59E0B}
+
+/* a real logo sits on a light plate inset in the field, so opaque, transparent and dark
+   logos all survive the same tile; the tint stays visible around it */
+.tile .plate{position:absolute;inset:6px;border-radius:9px;background:#F7F4EA;
+  display:flex;align-items:center;justify-content:center;overflow:hidden}
+.tile .plate img{max-width:82%;max-height:82%;object-fit:contain;display:block}
+
+/* ---- the web build: one honest line under the header, and the player ---- */
+.honest{margin:2px 0 8px;font-size:12.5px;line-height:1.7;color:#9FB0C0}
+.player{position:fixed;inset:0;background:#000;z-index:50;display:flex;flex-direction:column}
+.player[hidden]{display:none}
+.player video{flex:1;width:100%;min-height:0;background:#000;object-fit:contain}
+.pbar{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#0B0F14}
+.pname{font-weight:600;font-size:14px;color:#fff;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pnote{font-size:12px;color:#F0B429}
+.pclose{background:#1F2937;color:#fff;border:0;border-radius:8px;padding:8px 14px;font-size:13px}
