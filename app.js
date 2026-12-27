@@ -26,7 +26,7 @@
   var byId = {};
   CHANNELS.forEach(function (c) { byId[c.id] = c; });
 
-  var VERSION = "٤.٧ · ٢٧ ديسمبر ٢٠٢٦";
+  var VERSION = "٤.٨ · ٢٧ ديسمبر ٢٠٢٦";
   var verEl = document.getElementById("ver");
   if (verEl) verEl.textContent = VERSION + " ·";
 
@@ -149,7 +149,9 @@
 
   function openPlayer(ch) {
     currentCh = ch;
-    recBtn.hidden = true;
+    recBtn.hidden = !(ch.mode === "hls" && window.MediaRecorder);
+    recBtn.disabled = true;
+    recBtn.textContent = "تسجيل";
     overlay.hidden = false;
     pname.textContent = ch.name;
     pnote.textContent = "";
@@ -173,7 +175,7 @@
     };
     vid.onplaying = function () {
       clearWait();
-      if (ch.mode === "hls" && window.MediaRecorder && !rec) recBtn.hidden = false;
+      if (ch.mode === "hls" && window.MediaRecorder && !rec) { recBtn.hidden = false; recBtn.disabled = false; }
       if (isRadio) rstate.textContent = "";
       radioEl.className = "radio";
     };
@@ -205,7 +207,7 @@
   function startRecording(ch) {
     if (rec) { stopRecording(true); return; }
     pnote.textContent = "جارٍ التهيئة للتسجيل…";
-    recBtn.hidden = true;
+    recBtn.disabled = true;
     if (hls) { try { hls.destroy(); } catch (e) { } hls = null; }
     vid.removeAttribute("src");
     try { vid.load(); } catch (e) { }
@@ -235,7 +237,7 @@
           rec = r; settled = true;
           recName = ch.name;
           recStarted = Date.now();
-          recBtn.hidden = false;
+          recBtn.hidden = false; recBtn.disabled = false;
           recBtn.textContent = "إيقاف التسجيل";
           recBtn.className = "prec on";
           pnote.textContent = "تسجيل من الصفحة (WebM) · ٠ ث";

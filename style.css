@@ -44,8 +44,6 @@ h2.sec{font-size:13px;font-weight:600;color:#7D8896;margin:16px 4px 8px}
   font-size:17px;font-weight:700;color:#fff;letter-spacing:-.5px}
 .name{font-size:12.5px;line-height:1.25;color:#DDE5EE;font-weight:600;overflow-wrap:anywhere;max-width:100%}
 .sub{font-size:10.5px;color:#6E7A88;margin-top:-3px}
-.card.sat .tile{background:#232B36!important;color:#8B96A3}
-.card.sat .name{color:#9AA5B1}
 .empty{flex:0 0 auto;text-align:center;color:#6E7A88;font-size:14px;padding:40px 0}
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;z-index:20}
 .sheet-in{background:#141B23;width:100%;border-radius:20px 20px 0 0;padding:20px 18px 24px;
@@ -75,3 +73,81 @@ footer{text-align:center;color:#5A6673;font-size:11.5px;padding:22px 24px 12px;l
 .tile .plate{position:absolute;inset:6px;border-radius:9px;background:#F7F4EA;
   display:flex;align-items:center;justify-content:center;overflow:hidden}
 .tile .plate img{max-width:82%;max-height:82%;object-fit:contain;display:block}
+
+
+/* ============================================================================
+   The web page's own rules. `gen.py` copies the app's stylesheet here; this file
+   is appended after it. Everything web-only lives here and nowhere else, because
+   the last time these rules lived in the copied file a regeneration deleted them
+   and the player shipped with no CSS at all.
+   ============================================================================ */
+
+/* one honest line under the header */
+.honest { margin: 2px 0 8px; font-size: 12.5px; line-height: 1.7; color: #9FB0C0; }
+
+/* ---- the player ---- */
+.player { position: fixed; inset: 0; background: #000; z-index: 50; display: flex; flex-direction: column;
+          justify-content: center; padding-bottom: 56px; }
+.player[hidden] { display: none; }
+/* the whole frame, letterboxed. cover would crop a match the way we are fixing. */
+.player video { width: 100%; height: auto; max-height: 70vh; object-fit: contain; background: #000; display: block; margin: 0 auto; }
+.player video[hidden] { display: none; }
+.pbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; align-items: center; gap: 10px;
+        padding: 10px 12px; background: #0B0F14; border-top: 1px solid #1B2430; }
+.pname { font-weight: 600; font-size: 14px; color: #fff; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pnote { font-size: 12px; color: #E3C05B; }
+.pclose, .prec { background: #1F2937; color: #fff; border: 0; border-radius: 8px; padding: 8px 14px; font-size: 13px; font-family: inherit; }
+.prec.on { background: #B91C1C; }
+
+/* ---- a radio station is not a black hole ---- */
+.radio { position: absolute; inset: 0 0 56px 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+         gap: 14px; background: radial-gradient(circle at 50% 35%, #16202B 0%, #0B0F14 70%); padding: 24px; text-align: center; }
+.radio[hidden] { display: none; }
+.radio img { width: auto; height: auto; max-width: 148px; max-height: 148px; object-fit: contain;
+             border-radius: 20px; background: #0B0F14; padding: 10px; box-shadow: 0 8px 30px rgba(0, 0, 0, .5); }
+.radio .rname { font-size: 18px; font-weight: 600; color: #fff; max-width: 88%; }
+.radio .rstate { font-size: 12.5px; color: #E3C05B; min-height: 18px; }
+.radio .eq { display: flex; align-items: flex-end; gap: 4px; height: 26px; }
+.radio .eq i { display: block; width: 4px; border-radius: 2px; background: #22C55E; animation: eq 1s ease-in-out infinite; }
+.radio .eq i:nth-child(1) { height: 40%; animation-delay: 0s; }
+.radio .eq i:nth-child(2) { height: 75%; animation-delay: .15s; }
+.radio .eq i:nth-child(3) { height: 100%; animation-delay: .3s; }
+.radio .eq i:nth-child(4) { height: 60%; animation-delay: .45s; }
+.radio .eq i:nth-child(5) { height: 85%; animation-delay: .6s; }
+@keyframes eq { 0%, 100% { transform: scaleY(.35); } 50% { transform: scaleY(1); } }
+.radio.paused .eq i { animation-play-state: paused; opacity: .35; }
+
+/* ---- the desktop case: a mouse has to be able to see what is clickable ----
+   Values are the page's own: #182231 is the press background the cards already use,
+   #24303D the border the chips already carry, the ring is the palette's gold. */
+.card, .chip, .recbtn, .sheet-ok, .pclose, .prec, #q, .legend { cursor: pointer; }
+
+@media (hover: hover) {
+  .card:hover { background: #182231; border-color: #24303D; }
+  .card:hover .name { color: #FFFFFF; }
+  .tile { transition: transform .12s ease; }
+  .card:hover .tile { transform: scale(1.04); }
+  .chip:hover { background: #182231; border-color: #24303D; color: #E6EDF3; }
+  .chip.on:hover { background: #2E6BFF; border-color: #2E6BFF; }
+  .recbtn:hover { background: #1B2632; }
+  #q:hover { border-color: #24303D; }
+  .pclose:hover, .prec:hover { background: #2A3644; }
+  .sheet-ok:hover { background: #3B78FF; }
+}
+
+/* keyboard: a ring that is never confused with the press state */
+.card:focus-visible, .chip:focus-visible, .recbtn:focus-visible,
+.pclose:focus-visible, .prec:focus-visible, .sheet-ok:focus-visible, #q:focus-visible {
+  outline: 2px solid #E3C05B; outline-offset: 2px;
+}
+
+/* ---- the desktop grid: three fixed columns spread a 48 dp tile across 380 px of empty card ---- */
+@media (min-width: 600px) {
+  .grid { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 12px; padding: 0 18px; }
+  #wrap { max-width: 1180px; margin: 0 auto; }
+  .card { padding: 12px 8px 10px; }
+  .tile { width: 56px; height: 56px; }
+  .player video { max-height: 78vh; }
+}
+.prec[disabled] { opacity: .45; cursor: not-allowed; }
+.prec.on[disabled] { opacity: 1; cursor: pointer; }
